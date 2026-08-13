@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Notices Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 100%;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: visible;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1f3864 0%, #2c5aa0 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 15px 20px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+
+        .nav-tab:hover {
+            background: #fff;
+            color: #1f3864;
+        }
+
+        .nav-tab.active {
+            color: #1f3864;
+            border-bottom-color: #1f3864;
+            background: white;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 25px;
+            animation: fadeIn 0.3s;
+            width: 100%;
+            max-width: 100%;
+            overflow: visible;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #1f3864;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .required::after {
+            content: " *";
+            color: #dc3545;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #1f3864;
+            box-shadow: 0 0 0 3px rgba(31, 56, 100, 0.1);
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 11px 22px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1f3864 0%, #2c5aa0 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(31, 56, 100, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #70ad47;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #5fa030;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-warning {
+            background: #ffc000;
+            color: #333;
+        }
+
+        .btn-warning:hover {
+            background: #ffb300;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 4px solid;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-color: #70ad47;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #dc3545;
+        }
+
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #1f3864 0%, #2c5aa0 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .export-import {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .data-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .data-item {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            border-left: 4px solid #1f3864;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+        }
+
+        .data-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Card Header - Top Section with Key Info */
+        .data-item-header {
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .data-item-key-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .data-item-key-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .data-item-key-field .data-item-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.7;
+        }
+
+        /* Card Details Section - Centered */
+        .data-item-details-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 3px solid #1f3864;
+        }
+
+        .data-item-details-group {
+            margin-bottom: 15px;
+        }
+
+        .data-item-details-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .data-item-details-group .data-item-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.8;
+            margin-bottom: 8px;
+        }
+
+        .data-item-details-group .data-item-value {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Card Meta Info - Bottom Section */
+        .data-item-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #e9ecef;
+            flex-wrap: wrap;
+        }
+
+        .data-item-meta-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .data-item-meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .data-item-meta-item .data-item-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.7;
+        }
+
+        .data-item-meta-item .data-item-value {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .data-item-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .data-item-row:last-of-type {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .data-item-row-full {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            width: 100%;
+        }
+
+        .data-item-row-full:last-of-type {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .data-item-label {
+            font-weight: 700;
+            color: #1f3864;
+            font-size: 12px;
+            text-transform: uppercase;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .data-item-value {
+            color: #333;
+            word-break: break-word;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .data-item-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            min-width: auto;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+
+        .search-section {
+            margin-bottom: 20px;
+        }
+
+        .search-section input {
+            max-width: 300px;
+        }
+
+        .filter-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .filter-section label {
+            margin-bottom: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            max-width: 1000px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .modal-header h2 {
+            color: #1f3864;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #6c757d;
+            padding: 0;
+            width: auto;
+        }
+
+        .file-upload-area {
+            border: 2px dashed #1f3864;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+
+        .file-upload-area:hover {
+            background: #f0f2f5;
+            border-color: #2c5aa0;
+        }
+
+        .file-upload-area.drag-over {
+            background: #e8f0ff;
+            border-color: #2c5aa0;
+        }
+
+        .file-upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .file-list-small {
+            display: grid;
+            gap: 8px;
+        }
+
+        .file-item-small {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .file-name-small {
+            flex: 1;
+            color: #1f3864;
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .file-size-small {
+            background: #e8eef7;
+            color: #1f3864;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 8px;
+            white-space: nowrap;
+        }
+
+        .section-divider {
+            border-top: 2px solid #e9ecef;
+            margin: 30px 0 20px 0;
+            padding-top: 20px;
+        }
+
+        .section-title {
+            color: #1f3864;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .nav-tab {
+                padding: 12px 15px;
+                font-size: 12px;
+            }
+
+            .file-upload-area {
+                padding: 20px;
+            }
+
+            .file-item-small {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Tax Notices Tracker</h1>
+            <p>Add notices, upload backup copies, track & manage tax notices</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="form">📝 Add/Edit Notice</button>
+            <button class="nav-tab" data-tab="dashboard">📊 Dashboard</button>
+        </div>
+
+        <!-- Form Tab -->
+        <div id="form" class="tab-content active">
+            <div id="form-alert" class="alert"></div>
+
+            <form id="notice-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date">
+                    </div>
+                    <div class="form-group">
+                        <label for="dueDate">Due Date</label>
+                        <input type="date" id="dueDate">
+                        <small style="color: #6c757d; font-size: 12px; margin-top: 4px; display: block;">Format: dd/mm/yyyy</small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="today">Today</label>
+                        <input type="date" id="today">
+                        <small style="color: #6c757d; font-size: 12px; margin-top: 4px; display: block;">Format: dd/mm/yyyy</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="daysLeft">Days Left <span style="color: #70ad47; font-size: 12px;">(Auto)</span></label>
+                        <input type="text" id="daysLeft" placeholder="Auto-calculated" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="yearMonth">Year/Month</label>
+                        <input type="date" id="yearMonth">
+                        <small style="color: #6c757d; font-size: 12px; margin-top: 4px; display: block;">Format: dd/mm/yyyy</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="entity">Entity</label>
+                        <select id="entity">
+                            <option value="">-- Select --</option>
+                            <option value="USA">USA</option>
+                            <option value="Canada">Canada</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input type="text" id="department" placeholder="e.g., IRS, State of Ohio">
+                </div>
+
+                <div class="form-group">
+                    <label for="particulars">Particulars</label>
+                    <textarea id="particulars" placeholder="Description of notice"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="amount">Amount</label>
+                        <input type="number" id="amount" placeholder="0.00" step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="interest">Interest</label>
+                        <input type="number" id="interest" placeholder="0.00" step="0.01" min="0">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="penalty">Penalty</label>
+                        <input type="number" id="penalty" placeholder="0.00" step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="collectionCharge">Collection Charge</label>
+                        <input type="number" id="collectionCharge" placeholder="0.00" step="0.01" min="0">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fee">Fee</label>
+                        <input type="number" id="fee" placeholder="0.00" step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="total">Total <span style="font-size: 11px; color: #6c757d;">(Auto-calculated)</span></label>
+                        <input type="number" id="total" placeholder="0.00" step="0.01" min="0" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="responsibility">Responsibility</label>
+                    <input type="text" id="responsibility" placeholder="e.g., Avalara & Neha">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="statusType">Status</label>
+                        <select id="statusType">
+                            <option value="">-- Select --</option>
+                            <option value="Pending">● Pending</option>
+                            <option value="In Process">● In Process</option>
+                            <option value="Resolved">● Resolved</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status Notes</label>
+                    <textarea id="status" placeholder="Add notes about the status (optional)"></textarea>
+                </div>
+
+                <!-- Timeline/Progress Tracking Section -->
+                <div class="section-divider">
+                    <div class="section-title">📋 Progress Timeline (Optional)</div>
+                    <p style="font-size: 13px; color: #6c757d; margin-bottom: 15px;">Track action steps taken with this notice (e.g., first follow-up, email sent, etc.)</p>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 15px; align-items: end;">
+                        <div>
+                            <label style="font-size: 12px; color: #666; font-weight: 500; display: block; margin-bottom: 5px;">Step Date</label>
+                            <input type="date" id="timeline-date" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; color: #666; font-weight: 500; display: block; margin-bottom: 5px;">Step Name</label>
+                            <input type="text" id="timeline-step" placeholder="e.g., First follow-up, Email sent, Call made" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; color: #666; font-weight: 500; display: block; margin-bottom: 5px;">Step Status</label>
+                            <select id="timeline-status" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;">
+                                <option value="Completed">✓ Completed</option>
+                                <option value="In Progress">⚙️ In Progress</option>
+                                <option value="Pending">⏳ Pending</option>
+                            </select>
+                        </div>
+                        <button type="button" id="add-timeline-btn" class="btn-small btn-info" style="padding: 8px 15px; font-size: 12px;">+ Add Step</button>
+                    </div>
+
+                    <!-- Timeline entries list -->
+                    <div id="timeline-list" style="margin-top: 15px;"></div>
+                </div>
+
+                <!-- Upload Copies Section -->
+                <div class="section-divider">
+                    <div class="section-title">📁 Upload Backup Copies (Optional)</div>
+                    <p style="font-size: 13px; color: #6c757d; margin-bottom: 15px;">Attach Excel, CSV, PDF or image files as backup copies of this notice</p>
+
+                    <div class="file-upload-area" id="upload-area">
+                        <div class="upload-icon">📤</div>
+                        <h4 style="color: #1f3864; margin-bottom: 8px; font-size: 14px;">Drag & Drop Files Here</h4>
+                        <p style="color: #6c757d; font-size: 12px;">or click to select files</p>
+                        <input type="file" id="file-upload-input" multiple accept=".xlsx,.xls,.csv,.pdf,.jpg,.jpeg,.png,.gif">
+                    </div>
+
+                    <!-- Files for this notice -->
+                    <div id="notice-files-list" class="file-list-small"></div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-primary">✓ Submit Notice</button>
+                    <button type="reset" class="btn-secondary">↻ Clear Form</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content">
+            <div id="dashboard-alert" class="alert"></div>
+
+            <!-- Stats -->
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-label">Total Notices</div>
+                    <div class="stat-value" id="stat-total">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Amount</div>
+                    <div class="stat-value" id="stat-amount">$0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Files</div>
+                    <div class="stat-value" id="stat-files">0</div>
+                </div>
+            </div>
+
+            <!-- Status Breakdown -->
+            <h3 style="color: #1f3864; margin: 30px 0 15px 0; font-size: 16px; font-weight: 600;">📊 Status Breakdown</h3>
+            <div class="dashboard-stats">
+                <div class="stat-card" style="background: linear-gradient(135deg, #721c24 0%, #dc3545 100%);">
+                    <div class="stat-label">⏳ Pending</div>
+                    <div class="stat-value" id="stat-pending">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #856404 0%, #ffc107 100%);">
+                    <div class="stat-label">⚙️ In Process</div>
+                    <div class="stat-value" id="stat-inprocess">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #155724 0%, #28a745 100%);">
+                    <div class="stat-label">✓ Resolved</div>
+                    <div class="stat-value" id="stat-resolved">0</div>
+                </div>
+            </div>
+
+            <!-- Due Date Urgency Breakdown -->
+            <h3 style="color: #1f3864; margin: 30px 0 15px 0; font-size: 16px; font-weight: 600;">📅 Due Date Urgency Breakdown</h3>
+            <div class="dashboard-stats">
+                <div class="stat-card" style="background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);">
+                    <div class="stat-label">❓ No Due Date</div>
+                    <div class="stat-value" id="stat-nodate">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);">
+                    <div class="stat-label">🚨 Overdue</div>
+                    <div class="stat-value" id="stat-overdue">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #fd7e14 0%, #e76f0d 100%);">
+                    <div class="stat-label">⚠️ Due Today</div>
+                    <div class="stat-value" id="stat-today">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%); color: #721c24;">
+                    <div class="stat-label">🔴 Critical (1-7)</div>
+                    <div class="stat-value" id="stat-critical" style="color: #721c24;">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%); color: #856404;">
+                    <div class="stat-label">🟡 Warning (7-30)</div>
+                    <div class="stat-value" id="stat-warning" style="color: #856404;">0</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); color: #155724;">
+                    <div class="stat-label">🟢 Safe (30+)</div>
+                    <div class="stat-value" id="stat-safe" style="color: #155724;">0</div>
+                </div>
+            </div>
+
+            <!-- Export/Import -->
+            <div class="export-import">
+                <button class="btn-success" id="export-xlsx">⬇️ Export XLSX</button>
+                <button class="btn-success" id="export-csv">⬇️ Export CSV</button>
+                <button class="btn-warning" id="import-btn">⬆️ Import File (XLSX/CSV)</button>
+            </div>
+
+            <!-- Google Sheets Sync (NEW) -->
+            <div style="background: #e3f2fd; border: 2px solid #1976d2; border-radius: 8px; padding: 20px; margin-top: 20px;">
+                <h3 style="color: #1976d2; margin-top: 0;">🔄 Google Sheets Team Sync (NEW!)</h3>
+                <p style="color: #555; margin: 10px 0; font-size: 14px;">
+                    Sync tax notices from your shared Google Sheet in real-time. <strong>Read-only from sheet</strong> - edits in this tool only.
+                </p>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 15px 0;">
+                    <input type="text" id="google-sheet-id" placeholder="Paste your Google Sheet ID here" 
+                           style="padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;">
+                    <button id="save-sheet-id" style="background: #1976d2; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">
+                        💾 Save Sheet ID
+                    </button>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <button id="sync-from-sheets" style="background: #4caf50; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">
+                        🔄 Sync from Google Sheets
+                    </button>
+                    <button id="view-sync-status" style="background: #ff9800; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600;">
+                        📊 View Sync Status
+                    </button>
+                </div>
+                
+                <p style="color: #999; font-size: 12px; margin: 15px 0 0 0;">
+                    ℹ️ Need help? <a href="#" onclick="showGoogleSheetsGuide(); return false;" style="color: #1976d2; text-decoration: none;"><strong>Click here for setup instructions</strong></a>
+                </p>
+            </div>
+
+            <!-- Search & Filter -->
+            <div class="search-section">
+                <input type="text" id="search-input" placeholder="🔍 Search notices...">
+            </div>
+
+            <div class="filter-section">
+                <div>
+                    <label for="filter-entity">Entity</label>
+                    <select id="filter-entity">
+                        <option value="">All</option>
+                        <option value="USA">USA</option>
+                        <option value="Canada">Canada</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-status">Status</label>
+                    <select id="filter-status">
+                        <option value="">All</option>
+                        <option value="Pending">● Pending</option>
+                        <option value="In Process">● In Process</option>
+                        <option value="Resolved">● Resolved</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-responsibility">Responsibility</label>
+                    <select id="filter-responsibility">
+                        <option value="">All</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filter-urgency">Due Date Urgency</label>
+                    <select id="filter-urgency">
+                        <option value="">All</option>
+                        <option value="nodate">❓ No Due Date</option>
+                        <option value="overdue">🚨 Overdue</option>
+                        <option value="today">⚠️ Due Today</option>
+                        <option value="critical">🔴 Critical (1-7)</option>
+                        <option value="warning">🟡 Warning (7-30)</option>
+                        <option value="safe">🟢 Safe (30+)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Notices List -->
+            <div id="notices-list" class="data-list">
+                <div class="no-data">No notices yet. Add one from the form!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file inputs -->
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" style="display: none;">
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Confirm Delete</h2>
+                <button class="modal-close" onclick="document.getElementById('delete-modal').classList.remove('show')">×</button>
+            </div>
+            <p id="delete-message">Are you sure?</p>
+            <div class="button-group" style="margin-top: 20px;">
+                <button class="btn-danger" id="confirm-delete-btn">Delete</button>
+                <button class="btn-secondary" onclick="document.getElementById('delete-modal').classList.remove('show')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Files Modal -->
+    <div id="view-files-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📁 Backup Copies</h2>
+                <button class="modal-close" onclick="document.getElementById('view-files-modal').classList.remove('show')">×</button>
+            </div>
+            <div id="modal-files-list" style="display: grid; gap: 10px;"></div>
+            <div class="button-group" style="margin-top: 20px;">
+                <button class="btn-secondary" onclick="document.getElementById('view-files-modal').classList.remove('show')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Preview Modal -->
+    <div id="file-preview-modal" class="modal">
+        <div class="modal-content" style="max-width: 90%; max-height: 90vh; overflow: auto;">
+            <div class="modal-header">
+                <h2 id="preview-file-name">File Preview</h2>
+                <button class="modal-close" onclick="document.getElementById('file-preview-modal').classList.remove('show')">×</button>
+            </div>
+            <div id="preview-content" style="padding: 40px; background: #f8f9fa; border-radius: 6px; min-height: 400px;">
+                <!-- Preview content will be rendered here -->
+            </div>
+            <div class="button-group" style="margin-top: 30px; justify-content: center; gap: 20px;">
+                <button class="btn-info" id="preview-download-btn" onclick="downloadPreviewedFile()" style="padding: 14px 40px; font-size: 16px; font-weight: 600;">⬇️ Download</button>
+                <button class="btn-secondary" onclick="document.getElementById('file-preview-modal').classList.remove('show')" style="padding: 14px 40px; font-size: 16px; font-weight: 600;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        let allNotices = [];
+        let currentFormFiles = [];
+        let currentFormTimeline = [];
+        let deleteTargetId = null;
+        let deleteType = null;
+        let editingNoticeId = null; // Track which notice is being edited
+
+        const COLUMNS = [
+            'Date', 'Due Date', 'Today', 'Days Left', 'Year/Month', 'Entity',
+            'Department', 'Particulars', 'Amount', 'Interest', 'Penalty',
+            'Collection Charge', 'Fee', 'Total', 'Responsibility', 'Status'
+        ];
+
+        // Date Format Conversion Utilities
+        function formatDateToDDMMYYYY(dateStr) {
+            if (!dateStr) return '';
+            // If already in dd/mm/yyyy format, return as is
+            if (dateStr.includes('/')) return dateStr;
+            // Convert from YYYY-MM-DD to dd/mm/yyyy
+            if (dateStr.includes('-')) {
+                const [year, month, day] = dateStr.split('-');
+                return `${day}/${month}/${year}`;
+            }
+            return dateStr;
+        }
+
+        function formatDateToYYYYMMDD(dateStr) {
+            if (!dateStr) return '';
+            // If already in YYYY-MM-DD format, return as is
+            if (dateStr.includes('-')) return dateStr;
+            // Convert from dd/mm/yyyy to YYYY-MM-DD
+            if (dateStr.includes('/')) {
+                const [day, month, year] = dateStr.split('/');
+                return `${year}-${month}-${day}`;
+            }
+            return dateStr;
+        }
+
+        // Calculate Days Left automatically
+        function calculateDaysLeft() {
+            const dueDateInput = document.getElementById('dueDate').value;
+            const todayInput = document.getElementById('today').value;
+
+            if (!dueDateInput || !todayInput) {
+                return;
+            }
+
+            try {
+                // Parse dates (input format is YYYY-MM-DD)
+                const dueDate = new Date(dueDateInput + 'T00:00:00');
+                const today = new Date(todayInput + 'T00:00:00');
+
+                // Calculate difference in days
+                const timeDifference = dueDate - today;
+                const daysLeft = Math.floor(timeDifference / (1000 * 60 * 60 * 24));
+
+                // Update the Days Left field
+                document.getElementById('daysLeft').value = daysLeft;
+            } catch (error) {
+                console.error('Error calculating days left:', error);
+            }
+        }
+
+        // Calculate Total automatically
+        function calculateTotal() {
+            const amount = parseFloat(document.getElementById('amount').value) || 0;
+            const interest = parseFloat(document.getElementById('interest').value) || 0;
+            const penalty = parseFloat(document.getElementById('penalty').value) || 0;
+            const collectionCharge = parseFloat(document.getElementById('collectionCharge').value) || 0;
+            const fee = parseFloat(document.getElementById('fee').value) || 0;
+
+            const total = amount + interest + penalty + collectionCharge + fee;
+            document.getElementById('total').value = total.toFixed(2);
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            loadNotices();
+            setupEventListeners();
+            updateDashboard();
+            console.log('✓ App initialized');
+        });
+
+        // Setup Event Listeners
+        function setupEventListeners() {
+            // Tab navigation
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    switchTab(this.dataset.tab);
+                });
+            });
+
+            // Form submission
+            document.getElementById('notice-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addOrUpdateNotice();
+            });
+
+            document.getElementById('notice-form').addEventListener('reset', function(e) {
+                currentFormFiles = [];
+                currentFormTimeline = [];
+                editingNoticeId = null;
+                renderFormFileList();
+                renderTimelineList();
+                document.querySelector('.button-group button[type="submit"]').textContent = '✓ Submit Notice';
+                showAlert('form-alert', '✓ Form cleared', 'success');
+            });
+
+            // Tab navigation
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabName = this.getAttribute('data-tab');
+                    if (tabName) {
+                        switchTab(tabName);
+                    }
+                });
+            });
+
+            // Export/Import
+            document.getElementById('export-xlsx').addEventListener('click', () => exportData('xlsx'));
+            document.getElementById('export-csv').addEventListener('click', () => exportData('csv'));
+            document.getElementById('import-btn').addEventListener('click', () => {
+                document.getElementById('file-input').click();
+            });
+            document.getElementById('file-input').addEventListener('change', importData);
+
+            // Google Sheets Sync
+            if (document.getElementById('save-sheet-id')) {
+                document.getElementById('save-sheet-id').addEventListener('click', saveGoogleSheetId);
+            }
+            if (document.getElementById('sync-from-sheets')) {
+                document.getElementById('sync-from-sheets').addEventListener('click', syncFromGoogleSheets);
+            }
+            if (document.getElementById('view-sync-status')) {
+                document.getElementById('view-sync-status').addEventListener('click', viewSyncStatus);
+            }
+            
+            // Load saved Google Sheet ID if exists
+            const savedSheetId = localStorage.getItem('googleSheetId');
+            if (savedSheetId && document.getElementById('google-sheet-id')) {
+                document.getElementById('google-sheet-id').value = savedSheetId;
+            }
+
+            // Search and filter
+            document.getElementById('search-input').addEventListener('input', renderNotices);
+            document.getElementById('filter-entity').addEventListener('change', renderNotices);
+            document.getElementById('filter-status').addEventListener('change', renderNotices);
+            document.getElementById('filter-responsibility').addEventListener('change', renderNotices);
+            document.getElementById('filter-urgency').addEventListener('change', renderNotices);
+
+            // File upload area
+            const uploadArea = document.getElementById('upload-area');
+            const fileInput = document.getElementById('file-upload-input');
+
+            uploadArea.addEventListener('click', () => fileInput.click());
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('drag-over');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('drag-over');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('drag-over');
+                handleFileUpload(e.dataTransfer.files);
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFileUpload(e.target.files);
+                fileInput.value = '';
+            });
+
+            // Timeline functionality
+            if (document.getElementById('add-timeline-btn')) {
+                document.getElementById('add-timeline-btn').addEventListener('click', addTimelineEntry);
+            }
+
+            // Delete confirmation
+            document.getElementById('confirm-delete-btn').addEventListener('click', confirmDelete);
+
+            // Auto-calculate Days Left when Due Date or Today changes
+            document.getElementById('dueDate').addEventListener('change', calculateDaysLeft);
+            document.getElementById('today').addEventListener('change', calculateDaysLeft);
+
+            // Auto-calculate Total when any amount field changes
+            document.getElementById('amount').addEventListener('input', calculateTotal);
+            document.getElementById('interest').addEventListener('input', calculateTotal);
+            document.getElementById('penalty').addEventListener('input', calculateTotal);
+            document.getElementById('collectionCharge').addEventListener('input', calculateTotal);
+            document.getElementById('fee').addEventListener('input', calculateTotal);
+        }
+
+        // Tab Switching
+        function switchTab(tabName) {
+            // Remove active class from all tabs and nav buttons
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            
+            // Add active class to target tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Find and activate the corresponding nav-tab button
+            const navTab = document.querySelector(`[data-tab="${tabName}"]`);
+            if (navTab) {
+                navTab.classList.add('active');
+            }
+
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            }
+        }
+
+        // File Upload Handling
+        function handleFileUpload(files) {
+            Array.from(files).forEach(file => {
+                if (!file.name) return;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const fileData = {
+                        id: Date.now() + Math.random(),
+                        name: file.name,
+                        type: file.type,
+                        size: file.size,
+                        data: e.target.result,
+                        uploadedAt: new Date().toISOString()
+                    };
+
+                    currentFormFiles.push(fileData);
+                    renderFormFileList();
+                    showAlert('form-alert', `✓ ${file.name} added!`, 'success');
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // Render Form File List
+        function renderFormFileList() {
+            const listContainer = document.getElementById('notice-files-list');
+
+            if (currentFormFiles.length === 0) {
+                listContainer.innerHTML = '';
+                return;
+            }
+
+            listContainer.innerHTML = `
+                <div style="margin-bottom: 10px;">
+                    <strong style="color: #1f3864;">Files for this notice:</strong>
+                </div>
+            ` + currentFormFiles.map(file => `
+                <div class="file-item-small">
+                    <span class="file-name-small">📄 ${file.name}</span>
+                    <span class="file-size-small">${formatFileSize(file.size)}</span>
+                    <button class="btn-small btn-danger" type="button" onclick="removeFormFile(${file.id})">✕</button>
+                </div>
+            `).join('');
+        }
+
+        // Remove File from Form
+        function removeFormFile(fileId) {
+            currentFormFiles = currentFormFiles.filter(f => f.id !== fileId);
+            renderFormFileList();
+            showAlert('form-alert', 'File removed', 'success');
+        }
+
+        // Add Timeline Entry
+        function addTimelineEntry() {
+            const timelineDate = document.getElementById('timeline-date').value;
+            const timelineStep = document.getElementById('timeline-step').value.trim();
+            const timelineStatus = document.getElementById('timeline-status').value;
+
+            if (!timelineDate) {
+                showAlert('form-alert', '❌ Please select a date for the timeline step', 'error');
+                return;
+            }
+
+            if (!timelineStep) {
+                showAlert('form-alert', '❌ Please enter a step name (e.g., First follow-up, Email sent)', 'error');
+                return;
+            }
+
+            // Create timeline entry
+            const entry = {
+                id: Date.now() + Math.random(),
+                date: timelineDate,
+                step: timelineStep,
+                status: timelineStatus
+            };
+
+            currentFormTimeline.push(entry);
+            renderTimelineList();
+            
+            // Clear inputs
+            document.getElementById('timeline-date').value = '';
+            document.getElementById('timeline-step').value = '';
+            document.getElementById('timeline-status').value = 'Completed';
+            
+            showAlert('form-alert', '✓ Step added to timeline', 'success');
+        }
+
+        // Render Timeline List
+        function renderTimelineList() {
+            const listContainer = document.getElementById('timeline-list');
+
+            if (currentFormTimeline.length === 0) {
+                listContainer.innerHTML = '';
+                return;
+            }
+
+            // Sort by date descending (newest first)
+            const sorted = [...currentFormTimeline].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            listContainer.innerHTML = `
+                <div style="border-left: 3px solid #1f3864; padding-left: 15px; margin-left: 10px;">
+                    ${sorted.map((entry, index) => `
+                        <div style="padding: 10px; margin-bottom: 10px; background: #f8f9fa; border-radius: 4px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 600; color: #1f3864; font-size: 13px;">
+                                        ${index === 0 ? '🟢' : '⚪'} ${entry.step}
+                                    </div>
+                                    <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                                        📅 ${entry.date} | ${entry.status === 'Completed' ? '✓' : entry.status === 'In Progress' ? '⚙️' : '⏳'} ${entry.status}
+                                    </div>
+                                </div>
+                                <button class="btn-small btn-danger" type="button" onclick="removeTimelineEntry(${entry.id})" style="padding: 4px 8px;">✕</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Remove Timeline Entry
+        function removeTimelineEntry(entryId) {
+            currentFormTimeline = currentFormTimeline.filter(e => e.id !== entryId);
+            renderTimelineList();
+            showAlert('form-alert', 'Step removed from timeline', 'success');
+        }
+
+        // Add or Update Notice
+        function addOrUpdateNotice() {
+            // Only validate required fields when CREATING a new notice
+            if (editingNoticeId === null) {
+                // Creating new notice - validate required fields
+                const entity = document.getElementById('entity').value.trim();
+                const department = document.getElementById('department').value.trim();
+                const particulars = document.getElementById('particulars').value.trim();
+                const statusType = document.getElementById('statusType').value.trim();
+
+                if (!entity) {
+                    showAlert('form-alert', '❌ Please select an Entity', 'error');
+                    return;
+                }
+                if (!department) {
+                    showAlert('form-alert', '❌ Please enter Department', 'error');
+                    return;
+                }
+                if (!particulars) {
+                    showAlert('form-alert', '❌ Please enter Particulars', 'error');
+                    return;
+                }
+                if (!statusType) {
+                    showAlert('form-alert', '❌ Please select a Status', 'error');
+                    return;
+                }
+            }
+
+            const statusType = document.getElementById('statusType').value;
+            const statusNotes = document.getElementById('status').value.trim();
+            const fullStatus = statusNotes ? `${statusType} - ${statusNotes}` : statusType;
+
+            const notice = {
+                'Date': document.getElementById('date').value,
+                'Due Date': formatDateToDDMMYYYY(document.getElementById('dueDate').value),
+                'Today': formatDateToDDMMYYYY(document.getElementById('today').value),
+                'Days Left': document.getElementById('daysLeft').value,
+                'Year/Month': formatDateToDDMMYYYY(document.getElementById('yearMonth').value),
+                'Entity': document.getElementById('entity').value,
+                'Department': document.getElementById('department').value.trim(),
+                'Particulars': document.getElementById('particulars').value.trim(),
+                'Amount': document.getElementById('amount').value || '',
+                'Interest': document.getElementById('interest').value || '',
+                'Penalty': document.getElementById('penalty').value || '',
+                'Collection Charge': document.getElementById('collectionCharge').value || '',
+                'Fee': document.getElementById('fee').value || '',
+                'Total': document.getElementById('total').value || '',
+                'Responsibility': document.getElementById('responsibility').value.trim(),
+                'Status': fullStatus,
+                'files': [...currentFormFiles],
+                'timeline': [...currentFormTimeline]
+            };
+
+            if (editingNoticeId !== null) {
+                // Update existing notice
+                const index = allNotices.findIndex(n => n.timestamp === editingNoticeId);
+                if (index !== -1) {
+                    notice.timestamp = editingNoticeId;
+                    allNotices[index] = notice;
+                    showAlert('form-alert', '✓ Notice updated successfully!', 'success');
+                }
+            } else {
+                // Create new notice
+                notice.timestamp = Date.now();
+                allNotices.push(notice);
+                showAlert('form-alert', '✓ Notice with ' + (notice.files.length > 0 ? notice.files.length + ' file(s)' : 'no files') + ' added successfully!', 'success');
+            }
+
+            saveNotices();
+            document.getElementById('notice-form').reset();
+            currentFormFiles = [];
+            currentFormTimeline = [];
+            editingNoticeId = null;
+            renderFormFileList();
+            renderTimelineList();
+            document.querySelector('.button-group button[type="submit"]').textContent = '✓ Submit Notice';
+            updateDashboard();
+        }
+
+        // Detect status type from status text
+        function getStatusType(statusText) {
+            if (!statusText) return 'Pending';
+            const text = statusText.toLowerCase();
+            if (text.includes('resolved') || text.includes('closed')) return 'Resolved';
+            if (text.includes('in process') || text.includes('in progress') || text.includes('processing')) return 'In Process';
+            if (text.includes('pending') || text.includes('waiting')) return 'Pending';
+            return 'Pending';
+        }
+
+        // Get status badge HTML
+        function getStatusBadge(statusText) {
+            const statusType = getStatusType(statusText);
+            let color = '#6c757d';
+            let bgColor = '#e9ecef';
+            
+            if (statusType === 'Resolved') {
+                color = '#155724';
+                bgColor = '#d4edda';
+            } else if (statusType === 'In Process') {
+                color = '#856404';
+                bgColor = '#fff3cd';
+            } else if (statusType === 'Pending') {
+                color = '#721c24';
+                bgColor = '#f8d7da';
+            }
+            
+            return `<span style="background: ${bgColor}; color: ${color}; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap;">● ${statusType}</span>`;
+        }
+
+        // Calculate Due Date Urgency
+        function calculateDueDateUrgency(dueDateStr) {
+            if (!dueDateStr || dueDateStr === '-') return null;
+            
+            try {
+                // Parse date (could be YYYY-MM-DD or dd/mm/yyyy)
+                let dueDate;
+                if (dueDateStr.includes('-')) {
+                    dueDate = new Date(dueDateStr + 'T00:00:00');
+                } else if (dueDateStr.includes('/')) {
+                    const [day, month, year] = dueDateStr.split('/');
+                    dueDate = new Date(`${year}-${month}-${day}T00:00:00`);
+                } else {
+                    return null;
+                }
+                
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                const timeDiff = dueDate - today;
+                const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                
+                return daysDiff;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        // Get Due Date Urgency Badge
+        function getDueDateUrgencyBadge(dueDateStr, statusStr) {
+            // If notice is resolved, show completed badge (ignore due date)
+            if (statusStr && statusStr.toLowerCase().includes('resolved')) {
+                return '<span style="background: #d4edda; color: #155724; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap;">✓ Completed</span>';
+            }
+            
+            // Check if no due date
+            if (!dueDateStr || dueDateStr === '' || dueDateStr === '-') {
+                return '<span style="background: #e9ecef; color: #6c757d; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap;">❓ No Due Date</span>';
+            }
+
+            const daysDiff = calculateDueDateUrgency(dueDateStr);
+            
+            if (daysDiff === null) {
+                return '<span style="background: #e9ecef; color: #6c757d; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">N/A</span>';
+            }
+            
+            let icon = '';
+            let text = '';
+            let bgColor = '';
+            let color = '';
+            
+            if (daysDiff < 0) {
+                // Overdue
+                icon = '🚨';
+                text = `Overdue by ${Math.abs(daysDiff)} days`;
+                bgColor = '#dc3545';
+                color = 'white';
+            } else if (daysDiff === 0) {
+                // Due today
+                icon = '⚠️';
+                text = 'Due Today';
+                bgColor = '#fd7e14';
+                color = 'white';
+            } else if (daysDiff <= 7) {
+                // Within 7 days - Critical
+                icon = '🔴';
+                text = `${daysDiff} days left`;
+                bgColor = '#f8d7da';
+                color = '#721c24';
+            } else if (daysDiff <= 30) {
+                // 7-30 days - Warning
+                icon = '🟡';
+                text = `${daysDiff} days left`;
+                bgColor = '#fff3cd';
+                color = '#856404';
+            } else {
+                // More than 30 days - Safe
+                icon = '🟢';
+                text = `${daysDiff} days left`;
+                bgColor = '#d4edda';
+                color = '#155724';
+            }
+            
+            return `<span style="background: ${bgColor}; color: ${color}; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap;">${icon} ${text}</span>`;
+        }
+
+        // Get Urgency Category
+        function getUrgencyCategory(dueDateStr, statusStr) {
+            // If notice is resolved, return 'completed' (ignore due date calculation)
+            if (statusStr && statusStr.toLowerCase().includes('resolved')) {
+                return 'completed';
+            }
+            
+            // Check if no due date
+            if (!dueDateStr || dueDateStr === '' || dueDateStr === '-') {
+                return 'nodate';
+            }
+
+            const daysDiff = calculateDueDateUrgency(dueDateStr);
+            
+            if (daysDiff === null) {
+                return 'nodate';
+            }
+            
+            if (daysDiff < 0) {
+                return 'overdue';
+            } else if (daysDiff === 0) {
+                return 'today';
+            } else if (daysDiff <= 7) {
+                return 'critical';
+            } else if (daysDiff <= 30) {
+                return 'warning';
+            } else {
+                return 'safe';
+            }
+        }
+
+        // Populate Responsibility Filter Options
+        function populateResponsibilityFilter() {
+            const responsibilities = [...new Set(allNotices
+                .map(n => n.Responsibility)
+                .filter(r => r && r.trim())
+            )].sort();
+
+            const filterSelect = document.getElementById('filter-responsibility');
+            const currentValue = filterSelect.value;
+            
+            filterSelect.innerHTML = '<option value="">All</option>' + 
+                responsibilities.map(resp => `<option value="${resp}">${resp}</option>`).join('');
+            
+            filterSelect.value = currentValue;
+        }
+
+        // Render Notices
+        function renderNotices() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const entityFilter = document.getElementById('filter-entity').value;
+            const statusFilter = document.getElementById('filter-status').value;
+            const responsibilityFilter = document.getElementById('filter-responsibility').value;
+            const urgencyFilter = document.getElementById('filter-urgency').value;
+
+            const filtered = allNotices.filter(notice => {
+                const matchesSearch = JSON.stringify(notice).toLowerCase().includes(searchTerm);
+                const matchesEntity = !entityFilter || notice.Entity === entityFilter;
+                const matchesStatus = !statusFilter || getStatusType(notice.Status) === statusFilter;
+                const matchesResponsibility = !responsibilityFilter || notice.Responsibility === responsibilityFilter;
+                const matchesUrgency = !urgencyFilter || getUrgencyCategory(notice['Due Date'], notice.Status) === urgencyFilter;
+                return matchesSearch && matchesEntity && matchesStatus && matchesResponsibility && matchesUrgency;
+            });
+
+            const listContainer = document.getElementById('notices-list');
+            
+            if (filtered.length === 0) {
+                listContainer.innerHTML = '<div class="no-data">No notices found.</div>';
+                return;
+            }
+
+            listContainer.innerHTML = filtered.map((notice, idx) => `
+                <div class="data-item">
+                    <!-- TOP SECTION: Key Info -->
+                    <div class="data-item-header">
+                        <div class="data-item-key-info">
+                            <div class="data-item-key-field">
+                                <div class="data-item-label">Entity</div>
+                                <div class="data-item-value" style="font-weight: 600; font-size: 16px; color: #1f3864;">${notice.Entity}</div>
+                            </div>
+                            <div class="data-item-key-field">
+                                <div class="data-item-label">Status</div>
+                                <div class="data-item-value">${getStatusBadge(notice.Status)}</div>
+                            </div>
+                            <div class="data-item-key-field">
+                                <div class="data-item-label">Responsibility</div>
+                                <div class="data-item-value" style="font-weight: 600; color: #1f3864;">${notice.Responsibility || '-'}</div>
+                            </div>
+                            <div class="data-item-key-field">
+                                <div class="data-item-label">Due Date Urgency</div>
+                                <div class="data-item-value">${getDueDateUrgencyBadge(notice['Due Date'], notice.Status)}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MAIN DETAILS SECTION: Centered -->
+                    <div class="data-item-details-section">
+                        <div class="data-item-details-group">
+                            <div class="data-item-label">Department</div>
+                            <div class="data-item-value">${notice.Department}</div>
+                        </div>
+                        <div class="data-item-details-group">
+                            <div class="data-item-label">Particulars</div>
+                            <div class="data-item-value">${notice.Particulars}</div>
+                        </div>
+                        ${notice.Status ? `<div class="data-item-details-group">
+                            <div class="data-item-label">Status Details</div>
+                            <div class="data-item-value" style="font-size: 13px; color: #666; background: #f8f9fa; padding: 12px; border-radius: 4px; line-height: 1.6;">${notice.Status.substring(0, 300)}${notice.Status.length > 300 ? '...' : ''}</div>
+                        </div>` : ''}
+                        ${notice.timeline && notice.timeline.length > 0 ? `<div class="data-item-details-group">
+                            <div class="data-item-label">📋 Progress Timeline</div>
+                            <div style="font-size: 12px; color: #666;">
+                                ${notice.timeline.sort((a, b) => new Date(b.date) - new Date(a.date)).map((entry, idx) => `
+                                    <div style="padding: 8px; margin: 5px 0; background: #f0f5ff; border-left: 3px solid #1f3864; border-radius: 3px;">
+                                        <div style="font-weight: 600; color: #1f3864;">${idx === 0 ? '🟢' : '⚪'} ${entry.step}</div>
+                                        <div style="font-size: 11px; color: #999; margin-top: 3px;">📅 ${entry.date} | ${entry.status === 'Completed' ? '✓ Completed' : entry.status === 'In Progress' ? '⚙️ In Progress' : '⏳ Pending'}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>` : ''}
+                    </div>
+
+                    <!-- BOTTOM SECTION: Meta Info & Actions -->
+                    <div class="data-item-meta">
+                        <div class="data-item-meta-info">
+                            <div class="data-item-meta-item">
+                                <div class="data-item-label">Date</div>
+                                <div class="data-item-value">${notice.Date}</div>
+                            </div>
+                            <div class="data-item-meta-item">
+                                <div class="data-item-label">Total Amount</div>
+                                <div class="data-item-value">$${(parseFloat(notice.Total) || 0).toFixed(2)}</div>
+                            </div>
+                            <div class="data-item-meta-item">
+                                <div class="data-item-label">Files</div>
+                                <div class="data-item-value">${notice.files ? notice.files.length : 0} 📁</div>
+                            </div>
+                        </div>
+                        <div class="data-item-actions">
+                            ${notice.files && notice.files.length > 0 ? `<button class="btn-small btn-info" onclick="viewNoticeFiles(${notice.timestamp})">📁 View Files</button>` : ''}
+                            <button class="btn-small btn-primary" onclick="editNotice(${notice.timestamp})">Edit</button>
+                            <button class="btn-small btn-danger" onclick="deleteNotice(${notice.timestamp}, 'notice')">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // View Notice Files
+        function viewNoticeFiles(timestamp) {
+            const notice = allNotices.find(n => n.timestamp === timestamp);
+            if (!notice || !notice.files || notice.files.length === 0) {
+                alert('No files for this notice');
+                return;
+            }
+
+            const filesList = document.getElementById('modal-files-list');
+            filesList.innerHTML = notice.files.map(file => `
+                <div class="file-item-small">
+                    <span class="file-name-small">📄 ${file.name}</span>
+                    <span class="file-size-small">${formatFileSize(file.size)}</span>
+                    <button class="btn-small btn-info" type="button" onclick="previewNoticeFile(${notice.timestamp}, ${file.id})" title="Preview file">👁️ Preview</button>
+                </div>
+            `).join('');
+
+            document.getElementById('view-files-modal').classList.add('show');
+        }
+
+        // Download File from Notice
+        // Store current preview file for download
+        let currentPreviewFile = null;
+        let currentPreviewFileData = null;
+
+        // Preview Notice File
+        function previewNoticeFile(noticeTimestamp, fileId) {
+            const notice = allNotices.find(n => n.timestamp === noticeTimestamp);
+            if (!notice) return;
+
+            const file = notice.files.find(f => f.id === fileId);
+            if (!file) return;
+
+            // Store file data for download option
+            currentPreviewFile = file;
+            currentPreviewFileData = file.data;
+
+            // Update modal header
+            document.getElementById('preview-file-name').textContent = file.name;
+
+            // Get file extension
+            const ext = file.name.split('.').pop().toLowerCase();
+            const previewContent = document.getElementById('preview-content');
+
+            // Handle different file types
+            if (ext === 'pdf') {
+                // For PDF, show actual preview using data URL in iframe
+                // SHOW download button for PDF
+                document.getElementById('preview-download-btn').style.display = 'inline-block';
+                
+                try {
+                    // Convert ArrayBuffer to base64 data URL
+                    let pdfData = file.data;
+                    
+                    // If it's an ArrayBuffer, convert to Uint8Array first
+                    if (pdfData instanceof ArrayBuffer) {
+                        pdfData = new Uint8Array(pdfData);
+                    }
+                    
+                    // Convert Uint8Array to binary string
+                    let binary = '';
+                    const len = pdfData.byteLength;
+                    for (let i = 0; i < len; i++) {
+                        binary += String.fromCharCode(pdfData[i]);
+                    }
+                    
+                    // Convert binary to base64
+                    const base64 = btoa(binary);
+                    const dataUrl = 'data:application/pdf;base64,' + base64;
+                    
+                    // Display PDF in iframe using data URL
+                    previewContent.innerHTML = `
+                        <div style="width: 100%; height: 600px; background: #f5f5f5; border-radius: 4px; overflow: hidden; border: 1px solid #ddd;">
+                            <iframe 
+                                src="${dataUrl}" 
+                                type="application/pdf" 
+                                width="100%" 
+                                height="100%"
+                                style="border: none; display: block;">
+                            </iframe>
+                        </div>
+                    `;
+                    
+                    console.log('PDF preview loaded successfully via data URL');
+                } catch (e) {
+                    console.error('PDF data URL error:', e);
+                    
+                    // Fallback: show file info with clear download message
+                    previewContent.innerHTML = `
+                        <div style="padding: 60px 40px; text-align: center; background: #f8f9fa; border-radius: 4px; min-height: 400px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                            <div style="font-size: 80px; margin-bottom: 30px;">📄</div>
+                            <p style="font-size: 20px; font-weight: 600; color: #1f3864; margin-bottom: 15px;">${file.name}</p>
+                            <p style="font-size: 16px; color: #666; margin-bottom: 30px;">${(file.size / 1024).toFixed(2)} KB</p>
+                            <p style="font-size: 14px; color: #999; max-width: 500px; line-height: 1.6;">
+                                PDF preview is temporarily unavailable. Please click the Download button to open this PDF in your system's PDF reader.
+                            </p>
+                        </div>
+                    `;
+                }
+            } else if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+                // For images, show download button and display image
+                document.getElementById('preview-download-btn').style.display = 'inline-block';
+                const blob = new Blob([file.data]);
+                const url = URL.createObjectURL(blob);
+                previewContent.innerHTML = `<div style="text-align: center;"><img src="${url}" style="max-width: 100%; max-height: 600px; border-radius: 4px;"></div>`;
+            } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
+                // For spreadsheets, show file info with download button
+                document.getElementById('preview-download-btn').style.display = 'inline-block';
+                previewContent.innerHTML = `<div style="padding: 20px; text-align: center; color: #666;">
+                    <p>📊 <strong>${file.name}</strong></p>
+                    <p>Spreadsheet file - ${(file.size / 1024).toFixed(2)} KB</p>
+                    <p style="margin-top: 20px; font-size: 14px; color: #999;">ℹ️ Preview not available for spreadsheets in the browser.</p>
+                </div>`;
+            } else {
+                // For other file types
+                document.getElementById('preview-download-btn').style.display = 'inline-block';
+                previewContent.innerHTML = `<div style="padding: 20px; text-align: center; color: #666;">
+                    <p>📄 <strong>${file.name}</strong></p>
+                    <p>${(file.size / 1024).toFixed(2)} KB</p>
+                    <p style="margin-top: 20px; font-size: 14px; color: #999;">ℹ️ Preview not available for this file type.</p>
+                </div>`;
+            }
+
+            // Show preview modal
+            document.getElementById('file-preview-modal').classList.add('show');
+        }
+
+        // Download previewed file
+        function downloadPreviewedFile() {
+            if (!currentPreviewFile || !currentPreviewFileData) return;
+
+            const blob = new Blob([currentPreviewFileData]);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = currentPreviewFile.name;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Old download function (keeping for reference)
+        function downloadNoticeFile(noticeTimestamp, fileId) {
+            previewNoticeFile(noticeTimestamp, fileId);
+        }
+
+        // Edit Notice
+        function editNotice(timestamp) {
+            const notice = allNotices.find(n => n.timestamp === timestamp);
+            if (!notice) return;
+
+            editingNoticeId = timestamp;
+
+            document.getElementById('date').value = notice.Date;
+            document.getElementById('dueDate').value = formatDateToYYYYMMDD(notice['Due Date']);
+            document.getElementById('today').value = formatDateToYYYYMMDD(notice.Today);
+            document.getElementById('daysLeft').value = notice['Days Left'];
+            document.getElementById('yearMonth').value = formatDateToYYYYMMDD(notice['Year/Month']);
+            document.getElementById('entity').value = notice.Entity;
+            document.getElementById('department').value = notice.Department;
+            document.getElementById('particulars').value = notice.Particulars;
+            document.getElementById('amount').value = notice.Amount;
+            document.getElementById('interest').value = notice.Interest;
+            document.getElementById('penalty').value = notice.Penalty;
+            document.getElementById('collectionCharge').value = notice['Collection Charge'];
+            document.getElementById('fee').value = notice.Fee;
+            document.getElementById('total').value = notice.Total;
+            document.getElementById('responsibility').value = notice.Responsibility;
+            
+            // Parse status to extract type and notes
+            const statusText = notice.Status || '';
+            const statusType = getStatusType(statusText);
+            const statusNotes = statusText.includes(' - ') ? statusText.split(' - ').slice(1).join(' - ') : '';
+            
+            document.getElementById('statusType').value = statusType;
+            document.getElementById('status').value = statusNotes;
+
+            currentFormFiles = notice.files || [];
+            renderFormFileList();
+
+            currentFormTimeline = notice.timeline || [];
+            renderTimelineList();
+
+            // Recalculate Days Left in case dates were edited
+            setTimeout(() => calculateDaysLeft(), 100);
+
+            // Update button text
+            document.querySelector('.button-group button[type="submit"]').textContent = '✓ Update Notice';
+            
+            switchTab('form');
+            showAlert('form-alert', '📝 Editing notice - Change only what you need and submit!', 'success');
+        }
+
+        // Delete Notice/File
+        function deleteNotice(timestamp, type) {
+            deleteTargetId = timestamp;
+            deleteType = type;
+            const msg = type === 'notice' ? 'Delete this notice and all its files?' : 'Delete this file?';
+            document.getElementById('delete-message').textContent = msg + ' This action cannot be undone.';
+            document.getElementById('delete-modal').classList.add('show');
+        }
+
+        function confirmDelete() {
+            if (deleteType === 'notice') {
+                allNotices = allNotices.filter(n => n.timestamp !== deleteTargetId);
+                saveNotices();
+                updateDashboard();
+                showAlert('dashboard-alert', '✓ Notice deleted!', 'success');
+            }
+            document.getElementById('delete-modal').classList.remove('show');
+        }
+
+        // Update Dashboard
+        function updateDashboard() {
+            const total = allNotices.length;
+            const totalAmount = allNotices.reduce((sum, n) => sum + (parseFloat(n.Total) || 0), 0);
+            const totalFiles = allNotices.reduce((sum, n) => sum + (n.files ? n.files.length : 0), 0);
+
+            // Calculate status breakdown
+            const statusCounts = {
+                pending: 0,
+                inprocess: 0,
+                resolved: 0
+            };
+
+            allNotices.forEach(notice => {
+                const status = getStatusType(notice.Status);
+                if (status === 'Pending') statusCounts.pending++;
+                else if (status === 'In Process') statusCounts.inprocess++;
+                else if (status === 'Resolved') statusCounts.resolved++;
+            });
+
+            // Calculate urgency breakdown
+            const urgencyCounts = {
+                nodate: 0,
+                overdue: 0,
+                today: 0,
+                critical: 0,
+                warning: 0,
+                safe: 0
+            };
+
+            allNotices.forEach(notice => {
+                const urgency = getUrgencyCategory(notice['Due Date'], notice.Status);
+                // Skip 'completed' notices - they're already counted in status breakdown
+                if (urgency === 'completed') return;
+                
+                if (urgency === 'nodate') urgencyCounts.nodate++;
+                else if (urgency === 'overdue') urgencyCounts.overdue++;
+                else if (urgency === 'today') urgencyCounts.today++;
+                else if (urgency === 'critical') urgencyCounts.critical++;
+                else if (urgency === 'warning') urgencyCounts.warning++;
+                else if (urgency === 'safe') urgencyCounts.safe++;
+            });
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-amount').textContent = '$' + totalAmount.toFixed(2);
+            document.getElementById('stat-files').textContent = totalFiles;
+
+            // Update status stats
+            document.getElementById('stat-pending').textContent = statusCounts.pending;
+            document.getElementById('stat-inprocess').textContent = statusCounts.inprocess;
+            document.getElementById('stat-resolved').textContent = statusCounts.resolved;
+            
+            // Update urgency stats
+            document.getElementById('stat-nodate').textContent = urgencyCounts.nodate;
+            document.getElementById('stat-overdue').textContent = urgencyCounts.overdue;
+            document.getElementById('stat-today').textContent = urgencyCounts.today;
+            document.getElementById('stat-critical').textContent = urgencyCounts.critical;
+            document.getElementById('stat-warning').textContent = urgencyCounts.warning;
+            document.getElementById('stat-safe').textContent = urgencyCounts.safe;
+
+            populateResponsibilityFilter();
+            renderNotices();
+        }
+
+        // Google Sheets Integration
+        function saveGoogleSheetId() {
+            const sheetId = document.getElementById('google-sheet-id').value.trim();
+            if (!sheetId) {
+                showAlert('dashboard-alert', '❌ Please enter a Google Sheet ID!', 'error');
+                return;
+            }
+            localStorage.setItem('googleSheetId', sheetId);
+            showAlert('dashboard-alert', '✅ Google Sheet ID saved! Now click "Sync from Google Sheets"', 'success');
+        }
+
+        function syncFromGoogleSheets() {
+            const sheetId = localStorage.getItem('googleSheetId') || document.getElementById('google-sheet-id').value.trim();
+            
+            if (!sheetId) {
+                showAlert('dashboard-alert', '❌ Please enter and save your Google Sheet ID first!', 'error');
+                return;
+            }
+
+            showAlert('dashboard-alert', '⏳ Syncing from Google Sheets...', 'info');
+            
+            // CSV export URL from Google Sheets (public access)
+            const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+            
+            // Fetch CSV data
+            fetch(csvUrl)
+                .then(response => response.text())
+                .then(csv => {
+                    const notices = parseGoogleSheetCSV(csv);
+                    if (notices.length === 0) {
+                        showAlert('dashboard-alert', '⚠️ No valid notices found in Google Sheet!', 'warning');
+                        return;
+                    }
+                    
+                    // Merge with existing data (don't overwrite, just add new ones)
+                    const existingIds = new Set(allNotices.map(n => `${n.Date}-${n.Entity}`));
+                    let addedCount = 0;
+                    
+                    notices.forEach(notice => {
+                        const noticeId = `${notice.Date}-${notice.Entity}`;
+                        if (!existingIds.has(noticeId)) {
+                            notice.timestamp = Date.now() + addedCount;
+                            allNotices.push(notice);
+                            addedCount++;
+                        }
+                    });
+                    
+                    saveNotices();
+                    updateDashboard();
+                    
+                    showAlert('dashboard-alert', `✅ Synced! Added ${addedCount} new notices from Google Sheets`, 'success');
+                    localStorage.setItem('lastGoogleSheetSync', new Date().toLocaleString());
+                })
+                .catch(error => {
+                    console.error('Sync error:', error);
+                    showAlert('dashboard-alert', '❌ Error syncing from Google Sheets. Make sure:\n1. Sheet ID is correct\n2. Sheet is published/publicly accessible', 'error');
+                });
+        }
+
+        function parseGoogleSheetCSV(csv) {
+            const lines = csv.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            const notices = [];
+            
+            // Expected headers
+            const expectedHeaders = ['Date', 'Due Date', 'Today', 'Days Left', 'Year/Month', 'Entity', 'Department', 
+                                     'Particulars', 'Amount', 'Interest', 'Penalty', 'Collection Charge', 'Fee', 'Total', 'Responsibility', 'Status'];
+            
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                
+                const values = lines[i].split(',').map(v => v.trim());
+                const notice = {};
+                
+                expectedHeaders.forEach((header, index) => {
+                    notice[header] = values[index] || '';
+                });
+                
+                // Only add if it has essential data
+                if (notice.Entity && notice['Due Date']) {
+                    notices.push(notice);
+                }
+            }
+            
+            return notices;
+        }
+
+        function showGoogleSheetsGuide() {
+            alert(`📚 GOOGLE SHEETS SETUP GUIDE
+
+STEP 1: Create Google Sheet
+1. Go to sheets.google.com
+2. Create new sheet: "Tax Notices Tracker - Team"
+3. Add column headers (in row 1):
+   Date | Due Date | Today | Days Left | Year/Month | Entity | Department | Particulars | Amount | Interest | Penalty | Collection Charge | Fee | Total | Responsibility | Status
+
+STEP 2: Get Sheet ID
+1. Open your Google Sheet
+2. Copy the URL: https://docs.google.com/spreadsheets/d/[SHEET_ID]/edit
+3. Copy the [SHEET_ID] part (the long string)
+
+STEP 3: Share with Team
+1. Click "Share" in Google Sheet
+2. Add team members' emails
+3. Set to "Viewer" or "Editor"
+
+STEP 4: Paste Sheet ID
+1. Paste your Sheet ID in the box above
+2. Click "💾 Save Sheet ID"
+3. Click "🔄 Sync from Google Sheets"
+
+✅ Done! Data from Google Sheet will now sync into this tool!`);
+        }
+
+        function viewSyncStatus() {
+            const lastSync = localStorage.getItem('lastGoogleSheetSync') || 'Never';
+            const sheetId = localStorage.getItem('googleSheetId') || 'Not configured';
+            alert(`📊 SYNC STATUS\n\nGoogle Sheet ID: ${sheetId}\nLast Sync: ${lastSync}\n\nNotices in Tool: ${allNotices.length}\n\nTo sync again, click "🔄 Sync from Google Sheets"`);
+        }
+
+        // Export Data
+        function exportData(format) {
+            if (allNotices.length === 0) {
+                showAlert('dashboard-alert', '❌ No data to export!', 'error');
+                return;
+            }
+
+            if (format === 'xlsx') exportXLSX();
+            else if (format === 'csv') exportCSV();
+        }
+
+        function exportXLSX() {
+            try {
+                const data = allNotices.map(notice => ({
+                    'Date': notice.Date,
+                    'Due Date': notice['Due Date'],
+                    'Today': notice.Today,
+                    'Days Left': notice['Days Left'],
+                    'Year/Month': notice['Year/Month'],
+                    'Entity': notice.Entity,
+                    'Department': notice.Department,
+                    'Particulars': notice.Particulars,
+                    'Amount': notice.Amount,
+                    'Interest': notice.Interest,
+                    'Penalty': notice.Penalty,
+                    'Collection Charge': notice['Collection Charge'],
+                    'Fee': notice.Fee,
+                    'Total': notice.Total,
+                    'Responsibility': notice.Responsibility,
+                    'Status': notice.Status
+                }));
+
+                const ws = XLSX.utils.json_to_sheet(data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Sheet2");
+                XLSX.writeFile(wb, `USA_Canada_Notices_${new Date().toISOString().split('T')[0]}.xlsx`);
+                showAlert('dashboard-alert', '✓ Exported as XLSX!', 'success');
+            } catch (error) {
+                showAlert('dashboard-alert', '❌ Export failed: ' + error.message, 'error');
+            }
+        }
+
+        function exportCSV() {
+            try {
+                const headers = COLUMNS;
+                const rows = allNotices.map(notice =>
+                    headers.map(col => {
+                        const value = notice[col] || '';
+                        return `"${String(value).replace(/"/g, '""')}"`;
+                    }).join(',')
+                );
+
+                const csvContent = [headers.map(h => `"${h}"`).join(','), ...rows].join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `USA_Canada_Notices_${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showAlert('dashboard-alert', '✓ Exported as CSV!', 'success');
+            } catch (error) {
+                showAlert('dashboard-alert', '❌ Export failed: ' + error.message, 'error');
+            }
+        }
+
+        // Import Data
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            
+            if (ext === 'csv') {
+                importCSV(file);
+            } else if (ext === 'xlsx' || ext === 'xls') {
+                importXLSX(file);
+            } else {
+                showAlert('dashboard-alert', '❌ Unsupported format. Use XLSX or CSV.', 'error');
+            }
+
+            document.getElementById('file-input').value = '';
+        }
+
+        function importCSV(file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const csv = event.target.result;
+                    const lines = csv.split('\n');
+                    const headers = parseCSVLine(lines[0]);
+                    
+                    const imported = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        if (lines[i].trim() === '') continue;
+                        const values = parseCSVLine(lines[i]);
+                        const notice = { files: [] };
+                        headers.forEach((header, idx) => {
+                            notice[header.trim()] = (values[idx] || '').trim();
+                        });
+                        notice.timestamp = Date.now() + i;
+                        imported.push(notice);
+                    }
+
+                    allNotices = imported;
+                    saveNotices();
+                    updateDashboard();
+                    showAlert('dashboard-alert', `✓ Imported ${imported.length} notices from CSV!`, 'success');
+                } catch (error) {
+                    showAlert('dashboard-alert', '❌ CSV Error: ' + error.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function importXLSX(file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    if (typeof XLSX === 'undefined') {
+                        showAlert('dashboard-alert', '❌ Excel library loading... Please wait and try again.', 'error');
+                        return;
+                    }
+
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+                    if (json.length === 0) {
+                        showAlert('dashboard-alert', '❌ No data found in Excel file.', 'error');
+                        return;
+                    }
+
+                    const imported = json.map((row, idx) => {
+                        const notice = { files: [] };
+                        COLUMNS.forEach(col => {
+                            let value = row[col] !== undefined ? row[col] : '';
+                            if (col === 'Date' && typeof value === 'number') {
+                                value = XLSX.utils.format_cell({ t: 'd', v: value });
+                            }
+                            notice[col] = String(value).trim();
+                        });
+                        notice.timestamp = Date.now() + idx;
+                        return notice;
+                    });
+
+                    allNotices = imported;
+                    saveNotices();
+                    updateDashboard();
+                    showAlert('dashboard-alert', `✓ Imported ${imported.length} notices from Excel!`, 'success');
+                } catch (error) {
+                    console.error('XLSX Error:', error);
+                    showAlert('dashboard-alert', '❌ Excel Error: ' + error.message, 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let insideQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                const nextChar = line[i + 1];
+
+                if (char === '"') {
+                    if (insideQuotes && nextChar === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        insideQuotes = !insideQuotes;
+                    }
+                } else if (char === ',' && !insideQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+
+            result.push(current);
+            return result;
+        }
+
+        // Local Storage
+        function saveNotices() {
+            localStorage.setItem('taxNotices', JSON.stringify(allNotices));
+        }
+
+        function loadNotices() {
+            const stored = localStorage.getItem('taxNotices');
+            allNotices = stored ? JSON.parse(stored) : [];
+        }
+
+        // Utilities
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function showAlert(elementId, message, type) {
+            const alert = document.getElementById(elementId);
+            alert.textContent = message;
+            alert.className = `alert alert-${type} show`;
+            setTimeout(() => alert.classList.remove('show'), 4000);
+        }
+    </script>
+</body>
+</html>
